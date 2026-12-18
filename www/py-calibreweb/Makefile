@@ -1,15 +1,15 @@
 PORTNAME=	calibreweb
-PORTVERSION=	0.6.27
-PORTREVISION=	2
+PORTVERSION=	0.6.28
 CATEGORIES=	www python
 MASTER_SITES=	PYPI
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
+DISTFILES=	${DISTNAME}${EXTRACT_SUFX}
 
 MAINTAINER=	matthew@wener.org
 COMMENT=	Web interface for viewing and downloading eBooks from a Calibre DB
 WWW=		https://github.com/janeczku/calibre-web
 
-LICENSE=	GPLv3
+LICENSE=	GPLv3+
 LICENSE_FILE=	${WRKSRC}/LICENSE
 
 BUILD_DEPENDS=	${PY_SETUPTOOLS} \
@@ -18,14 +18,14 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}APScheduler>=0:devel/py-apscheduler@${PY_FLA
 		${PYTHON_PKGNAMEPREFIX}certifi>=0:security/py-certifi@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}chardet>=0:textproc/py-chardet@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}flask-babel>=0:devel/py-flask-babel@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}flask-themes2>=0:www/py-flask-themes2@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}Flask-HTTPAuth>=0:security/py-flask-httpauth@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}Flask-Principal>=0:www/py-flask-principal@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}flask_limiter>=0:www/py-flask-limiter@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}flask_wtf>=0:www/py-flask-wtf@${PY_FLAVOR} \
-		${PYTHON_PKGNAMEPREFIX}iso-639>=0:textproc/py-iso-639@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}lxml>=0:devel/py-lxml@${PY_FLAVOR} \
-		${PYTHON_PKGNAMEPREFIX}netifaces-plus>=0:net/py-netifaces-plus@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}nh3>=0:www/py-nh3@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}psutil>=0:sysutils/py-psutil@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}pycountry>=0:textproc/py-pycountry@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}pypdf>=0:print/py-pypdf@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}python-magic>=0:devel/py-python-magic@${PY_FLAVOR} \
@@ -36,17 +36,44 @@ RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}APScheduler>=0:devel/py-apscheduler@${PY_FLA
 		${PYTHON_PKGNAMEPREFIX}unidecode>=0:converters/py-unidecode@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}urllib3>=0:net/py-urllib3@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}wand>=0:graphics/py-wand@${PY_FLAVOR}
+TEST_DEPENDS=	${PYTHON_PKGNAMEPREFIX}atpublic>=0:devel/py-atpublic@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}attrs>=0:devel/py-attrs@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}beautifulsoup4>=0:www/py-beautifulsoup4@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}flask-dance>=0:www/py-flask-dance@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}hiredis>=0:databases/py-hiredis@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}jsonschema>=0:devel/py-jsonschema@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}pikepdf>=0:textproc/py-pikepdf@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}pillow>=0:graphics/py-pillow@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}pycurl>=0:ftp/py-pycurl@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}redis>=0:databases/py-redis@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}selenium>=4.54.0:www/py-selenium@${PY_FLAVOR} \
+		${PYTHON_PKGNAMEPREFIX}sqlalchemy-utils>=0:databases/py-sqlalchemy-utils@${PY_FLAVOR} \
+		calibre:deskutils/calibre \
+		firefox:www/firefox \
+		geckodriver:www/geckodriver \
+		kepubify:textproc/kepubify
 
 USES=		cpe python ssl
 CPE_VENDOR=	janeczku
 CPE_PRODUCT=	calibre-web
+USE_GITHUB=	nodefault
+GH_TUPLE=	OzzieIsaacs:calibre-web-test:2bc0af8:cwtest
 USE_PYTHON=	autoplist cryptography pep517
 USE_RC_SUBR=	${PORTNAME}
 
-CPE_VENDOR=	janeczku
-CPE_PRODUCT=	calibre-web
-
 NO_ARCH=	yes
+
+TEST_ENV=	${MAKE_ENV} \
+		CALIBRE_WEB_PATH=${CWT_DIR}/calibre-web \
+		CWT_BASE=${CWT_DIR} \
+		CWT_CALIBRE_DIR=${CWT_DIR}/calibre \
+		CWT_KEPUBIFY=${CWT_DIR}/kepubify/kepubify \
+		CWT_WORKERS=${CWT_WORKERS} \
+		MOZ_HEADLESS=1 \
+		MOZ_HEADLESS_HEIGHT=1440 \
+		MOZ_HEADLESS_WIDTH=2560 \
+		SE_OFFLINE=true \
+		SSL_CERT_FILE=${WRKSRC_cwtest}/test/files/ca.cert.pem
 
 SUB_FILES=	pkg-message
 SUB_LIST=	GROUP=${GROUPS} \
@@ -58,17 +85,29 @@ SUB_LIST=	GROUP=${GROUPS} \
 USERS=		${PORTNAME}
 GROUPS=		${PORTNAME}
 
-POST_PLIST=	fix-plist
+CWT_DIR=	${WRKDIR}/cwt
+CWT_WORKERS?=	4
+CWT_TESTS=	test_anonymous test_backup_metadata test_config_sql \
+		test_delete_database test_ebook_convert test_ebook_convert_kepubify \
+		test_edit_books_author test_edit_books_author_smb test_edit_books_list \
+		test_email_STARTTLS test_email_ssl test_embed_metadata \
+		test_error_book test_error_read_column test_filepicker \
+		test_helper_ui_parsing test_limiter test_list_orders test_logging \
+		test_login test_mass_edit_books_list test_merge_books_list \
+		test_oauth test_opds_feed test_readonly_db test_register test_shelf \
+		test_socket test_split_library test_thumbnail_env test_user_list \
+		test_user_load test_user_template test_visiblilitys test_zz_helper
+
 PORTDOCS=	PKG-INFO README.md
 
 # GDRIVE option removed due to expired security/py-oauth2client
 # GREADS option removed due to expired devel/py-goodreads and goodreads API EOL
 OPTIONS_DEFINE=		CALIBRE COMICS DOCS GMAIL KOBO LDAP METADATA OAUTH
-OPTIONS_DEFAULT=	IMAGICK7_X11 SQLA20
+OPTIONS_DEFAULT=	IMAGICK7_X11 SQLA21
 
 OPTIONS_SINGLE=		IMAGICK SQLA
 OPTIONS_SINGLE_IMAGICK=	IMAGICK6_NOX11 IMAGICK6_X11 IMAGICK7_NOX11 IMAGICK7_X11
-OPTIONS_SINGLE_SQLA=	SQLA14 SQLA20
+OPTIONS_SINGLE_SQLA=	SQLA14 SQLA20 SQLA21
 
 CALIBRE_DESC=		Calibre Desktop Conversion and Metadata Editing
 COMICS_DESC=		Comic Metadata Support
@@ -84,6 +123,7 @@ METADATA_DESC=		Metadata Extraction Support
 OAUTH_DESC=		OAuth Login
 SQLA14_DESC=		Use SQLAlchemy 1.4.*
 SQLA20_DESC=		Use SQLAlchemy 2.0.*
+SQLA21_DESC=		Use SQLAlchemy 2.1.*
 SQLA_DESC=		SQLAchemy Database Toolkit for Python
 
 CALIBRE_RUN_DEPENDS=	calibre>=0:deskutils/calibre
@@ -101,7 +141,6 @@ LDAP_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}flask-simpleldap>=0:www/py-flask-simple
 			${PYTHON_PKGNAMEPREFIX}python-ldap>=0:net/py-python-ldap@${PY_FLAVOR} \
 			${PYTHON_PKGNAMEPREFIX}sqlalchemy-utils>=0:databases/py-sqlalchemy-utils@${PY_FLAVOR}
 METADATA_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}beautifulsoup4>=0:www/py-beautifulsoup4@${PY_FLAVOR} \
-			${PYTHON_PKGNAMEPREFIX}faust-cchardet>=0:textproc/py-faust-cchardet@${PY_FLAVOR} \
 			${PYTHON_PKGNAMEPREFIX}html2text>=0:textproc/py-html2text@${PY_FLAVOR} \
 			${PYTHON_PKGNAMEPREFIX}markdown2>=0:textproc/py-markdown2@${PY_FLAVOR} \
 			${PYTHON_PKGNAMEPREFIX}mutagen>=0:audio/py-mutagen@${PY_FLAVOR} \
@@ -114,16 +153,59 @@ METADATA_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}beautifulsoup4>=0:www/py-beautifuls
 OAUTH_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}flask-dance>=0:www/py-flask-dance@${PY_FLAVOR}
 SQLA14_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}sqlalchemy14>=0:databases/py-sqlalchemy14@${PY_FLAVOR}
 SQLA20_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}sqlalchemy20>=0:databases/py-sqlalchemy20@${PY_FLAVOR}
+SQLA21_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}sqlalchemy21>=0:databases/py-sqlalchemy21@${PY_FLAVOR}
+
+.include <bsd.port.pre.mk>
+
+.if ${PYTHON_REL} < 31200
+RUN_DEPENDS+=	${PYTHON_PKGNAMEPREFIX}iso-639>=0:textproc/py-iso-639@${PY_FLAVOR}
+.endif
+
+.if ${PORT_OPTIONS:MMETADATA}
+.  if ${PYTHON_REL} < 31500
+RUN_DEPENDS+=	${PYTHON_PKGNAMEPREFIX}faust-cchardet>=0:textproc/py-faust-cchardet@${PY_FLAVOR}
+.  else
+RUN_DEPENDS+=	${PYTHON_PKGNAMEPREFIX}cchardet>=0:textproc/py-cchardet@${PY_FLAVOR}
+.  endif
+.endif
+
+post-patch:
+# Remove .HOMEDIR so we can specify the location for the config files
+	@${RM} ${WRKSRC}/src/calibreweb/cps/.HOMEDIR
 
 pre-install-DOCS-on:
 	@${MKDIR} ${STAGEDIR}${DOCSDIR}/
 	${INSTALL_DATA} ${PORTDOCS:S,^,${WRKSRC}/,} ${STAGEDIR}${DOCSDIR}
 
-post-install:
-# Remove .HOMEDIR so we can specify the location for the config files
-	(cd ${STAGEDIR}${PYTHONPREFIX_SITELIBDIR}/calibreweb/cps && ${RM} .HOMEDIR)
+do-test:
+	@if [ -d ${CWT_DIR} ]; then ${CHMOD} -R u+rwx ${CWT_DIR}; fi
+	@${RM} -r ${CWT_DIR}
+	@${MKDIR} ${CWT_DIR}/calibre ${CWT_DIR}/calibre-web ${CWT_DIR}/kepubify \
+		${CWT_DIR}/reports ${CWT_DIR}/target
+	@${CP} ${LOCALBASE}/bin/calibredb ${LOCALBASE}/bin/ebook-convert ${CWT_DIR}/calibre
+	@${CP} ${LOCALBASE}/bin/kepubify ${CWT_DIR}/kepubify
+	@for n in $$(jot ${CWT_WORKERS}); do \
+		${MKDIR} ${CWT_DIR}/venv_$$n/bin && \
+		${LN} -s ${PYTHON_CMD} ${CWT_DIR}/venv_$$n/bin/python3 || exit 1; \
+	done
+	@cd ${STAGEDIR}${PYTHONPREFIX_SITELIBDIR}/calibreweb && \
+		${COPYTREE_SHARE} "cps requirements.txt optional-requirements.txt" ${CWT_DIR}/calibre-web
+	@${CP} ${STAGEDIR}${PYTHONPREFIX_SITELIBDIR}/calibreweb/__main__.py ${CWT_DIR}/calibre-web/cps.py
+	@${CP} ${FILESDIR}/config_test.py ${FILESDIR}/cwtest.py ${WRKSRC_cwtest}/test
+	@cd ${WRKSRC_cwtest}/test/files && h=$$(hostname) && \
+		${OPENSSLBASE}/bin/openssl req -quiet -x509 -newkey rsa:2048 -nodes -days 30 \
+			-subj "/CN=$$h CA" -addext basicConstraints=critical,CA:TRUE \
+			-addext keyUsage=critical,keyCertSign,cRLSign \
+			-keyout ca.cert.key -out ca.cert.pem && \
+		${OPENSSLBASE}/bin/openssl req -quiet -x509 -CA ca.cert.pem -CAkey ca.cert.key \
+			-newkey rsa:2048 -nodes -days 30 -subj "/CN=$$h" \
+			-addext basicConstraints=critical,CA:FALSE \
+			-addext "subjectAltName=DNS:$$h,DNS:localhost" \
+			-keyout server.key -out server.crt && \
+		${OPENSSLBASE}/bin/openssl req -quiet -x509 -CA ca.cert.pem -CAkey ca.cert.key \
+			-newkey rsa:2048 -nodes -days 30 -subj "/CN=client" \
+			-addext basicConstraints=critical,CA:FALSE \
+			-keyout client.key -out client.crt
+	@cd ${WRKSRC_cwtest}/test && ${SETENV} ${TEST_ENV} ${PYTHON_CMD} cwtest.py ${CWT_TESTS}
 
-fix-plist:
-	@${REINPLACE_CMD} -e "s|.*HOMEDIR$$||" ${TMPPLIST}
-
-.include <bsd.port.mk>
+.include <bsd.port.post.mk>

@@ -1,3 +1,5 @@
-TIMESTAMP = 1786220399
-SHA256 (calibreweb-0.6.27.tar.gz) = 6978e6143aedddf59d6709a060d1320159c17b7c986bec1878a6bd75f252f629
-SIZE (calibreweb-0.6.27.tar.gz) = 7313353
+TIMESTAMP = 1797199666
+SHA256 (calibreweb-0.6.28.tar.gz) = b94ba3d12cd92fb40bf3d6c6c54793ffeb4e1cc7f46a81a465fb4adfafa875db
+SIZE (calibreweb-0.6.28.tar.gz) = 11370437
+SHA256 (OzzieIsaacs-calibre-web-test-2bc0af8_GH0.tar.gz) = 0e527c1497a6c197d272409291a4c39c93aa4551d3ab7d1edb0d43f6db836e22
+SIZE (OzzieIsaacs-calibre-web-test-2bc0af8_GH0.tar.gz) = 4592427
