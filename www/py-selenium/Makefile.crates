@@ -11,7 +11,7 @@ CARGO_CRATES=	adler2-2.0.1 \
 		apple-flat-package-0.20.0 \
 		apple-xar-0.20.0 \
 		ar-0.9.0 \
-		arrayvec-0.7.8 \
+		arrayvec-0.7.9 \
 		assert_cmd-2.2.2 \
 		atomic-waker-1.1.2 \
 		autocfg-1.5.1 \
@@ -31,7 +31,7 @@ CARGO_CRATES=	adler2-2.0.1 \
 		bzip2-0.6.1 \
 		bzip2-sys-0.1.13+1.0.8 \
 		cbc-0.2.1 \
-		cc-1.11.3 \
+		cc-1.12.0 \
 		cfb-0.7.3 \
 		cfb-0.14.0 \
 		cfg-if-1.0.5 \
@@ -39,22 +39,22 @@ CARGO_CRATES=	adler2-2.0.1 \
 		chacha20-0.10.2 \
 		chrono-0.4.45 \
 		cipher-0.5.2 \
-		clap-4.6.9 \
-		clap_builder-4.6.7 \
+		clap-4.6.10 \
+		clap_builder-4.6.10 \
 		clap_derive-4.6.9 \
 		clap_lex-1.1.2 \
 		colorchoice-1.0.5 \
 		combine-4.6.9 \
 		const-oid-0.9.6 \
 		const-oid-0.10.3 \
-		constant_time_eq-0.6.1 \
+		constant_time_eq-0.6.2 \
 		core-foundation-0.10.1 \
 		core-foundation-sys-0.8.7 \
 		cpio-archive-0.10.0 \
 		cpubits-0.1.1 \
 		cpufeatures-0.2.17 \
 		cpufeatures-0.3.1 \
-		crc32fast-1.5.5 \
+		crc32fast-1.5.6 \
 		crypto-common-0.1.7 \
 		crypto-common-0.2.2 \
 		cryptographic-message-syntax-0.27.0 \
@@ -73,7 +73,7 @@ CARGO_CRATES=	adler2-2.0.1 \
 		exitcode-1.1.2 \
 		fastrand-2.5.0 \
 		filetime-0.2.30 \
-		find-msvc-tools-0.1.15 \
+		find-msvc-tools-0.1.16 \
 		flate2-1.1.11 \
 		fnv-1.0.7 \
 		form_urlencoded-1.2.3 \
@@ -97,7 +97,7 @@ CARGO_CRATES=	adler2-2.0.1 \
 		http-body-util-0.1.5 \
 		httparse-1.10.1 \
 		hybrid-array-0.4.15 \
-		hyper-1.12.0 \
+		hyper-1.13.0 \
 		hyper-rustls-0.27.10 \
 		hyper-util-0.1.21 \
 		iana-time-zone-0.1.65 \
@@ -116,13 +116,13 @@ CARGO_CRATES=	adler2-2.0.1 \
 		infer-0.8.1 \
 		infer-0.22.0 \
 		inout-0.2.6 \
-		ipnet-2.12.2 \
+		ipnet-2.12.3 \
 		is_executable-1.0.6 \
 		is_terminal_polyfill-1.70.2 \
 		itoa-1.0.19 \
-		jiff-1.0.2 \
-		jiff-core-1.0.1 \
-		jiff-static-1.0.2 \
+		jiff-1.0.3 \
+		jiff-core-1.0.2 \
+		jiff-static-1.0.3 \
 		jni-0.22.4 \
 		jni-macros-0.22.4 \
 		jni-sys-0.4.1 \
@@ -210,7 +210,7 @@ CARGO_CRATES=	adler2-2.0.1 \
 		sevenz-rust2-0.25.0 \
 		sha1-0.10.7 \
 		sha2-0.10.9 \
-		sha2-0.11.1 \
+		sha2-0.11.2 \
 		shlex-2.0.1 \
 		signature-2.2.0 \
 		simd-adler32-0.3.10 \
@@ -240,9 +240,9 @@ CARGO_CRATES=	adler2-2.0.1 \
 		tokio-1.54.1 \
 		tokio-macros-2.7.2 \
 		tokio-rustls-0.26.6 \
-		toml-1.2.2+spec-1.1.0 \
+		toml-1.2.3+spec-1.1.0 \
 		toml_datetime-1.1.3+spec-1.1.0 \
-		toml_parser-1.1.6+spec-1.1.0 \
+		toml_parser-1.1.7+spec-1.1.0 \
 		toml_writer-1.2.0+spec-1.1.0 \
 		tower-0.5.3 \
 		tower-http-0.6.11 \
@@ -304,8 +304,8 @@ CARGO_CRATES=	adler2-2.0.1 \
 		xz2-0.1.7 \
 		yoke-0.8.4 \
 		yoke-derive-0.8.4 \
-		zerocopy-0.8.64 \
-		zerocopy-derive-0.8.64 \
+		zerocopy-0.8.66 \
+		zerocopy-derive-0.8.66 \
 		zerofrom-0.1.8 \
 		zerofrom-derive-0.1.8 \
 		zeroize-1.9.2 \
@@ -313,10 +313,10 @@ CARGO_CRATES=	adler2-2.0.1 \
 		zerotrie-0.2.5 \
 		zerovec-0.11.9 \
 		zerovec-derive-0.11.7 \
-		zip-9.8.1 \
-		zlib-rs-0.6.8 \
+		zip-9.9.0 \
+		zlib-rs-0.6.9 \
 		zmij-1.0.23 \
 		zopfli-0.8.4 \
 		zstd-0.11.2+zstd.1.5.2 \
 		zstd-safe-5.0.2+zstd.1.5.2 \
-		zstd-sys-2.1.3+zstd.1.5.7
+		zstd-sys-2.2.0+zstd.1.6.0
