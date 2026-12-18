@@ -1,0 +1,12 @@
+--- pyproject.toml.orig	2000-01-01 00:00:00 UTC
++++ pyproject.toml
+@@ -5,8 +5,7 @@ dynamic = ["version"]
+ [project]
+ name = "selenium"
+ dynamic = ["version"]
+-license = "Apache-2.0"
+-license-files = ["LICENSE", "NOTICE"]
++license = { text = "Apache-2.0" }
+ description = "Official Python bindings for Selenium WebDriver."
+ readme = "README.rst"
+ requires-python = ">=3.10"
