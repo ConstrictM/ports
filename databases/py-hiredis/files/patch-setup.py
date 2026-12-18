@@ -1,6 +1,6 @@
---- setup.py.orig	2024-07-19 12:05:48 UTC
+--- setup.py.orig	2026-12-13 23:10:00 UTC
 +++ setup.py
-@@ -18,8 +18,7 @@ def get_sources():
+@@ -15,8 +15,7 @@ def version():
  
  
  def get_sources():
@@ -10,7 +10,7 @@
  
  
  def get_linker_args():
-@@ -47,8 +46,9 @@ ext = Extension("hiredis.hiredis",
+@@ -44,8 +43,9 @@ ext = Extension("hiredis.hiredis",
                  sources=get_sources(),
                  extra_compile_args=get_compiler_args(),
                  extra_link_args=get_linker_args(),
