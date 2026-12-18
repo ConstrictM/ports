@@ -1,0 +1,5 @@
+Flask-Themes2 provides infrastructure for theming Flask applications.
+Each theme is a directory of templates and static files described by an
+info.json file. An application can ship several themes and pick the one
+that renders each page.
+
