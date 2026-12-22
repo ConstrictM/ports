@@ -192,10 +192,7 @@ do-test:
 			-addext basicConstraints=critical,CA:FALSE \
 			-addext "subjectAltName=DNS:$$h,DNS:localhost" \
 			-keyout server.key -out server.crt && \
-		${OPENSSLBASE}/bin/openssl req -quiet -x509 -CA ca.cert.pem -CAkey ca.cert.key \
-			-newkey rsa:2048 -nodes -days 30 -subj "/CN=client" \
-			-addext basicConstraints=critical,CA:FALSE \
-			-keyout client.key -out client.crt
+		${CP} server.crt client.crt && ${CP} server.key client.key
 	@cd ${WRKSRC_cwtest}/test && ${SETENV} ${TEST_ENV} ${PYTHON_CMD} cwtest.py ${CWT_TESTS}
 
 .include <bsd.port.post.mk>
