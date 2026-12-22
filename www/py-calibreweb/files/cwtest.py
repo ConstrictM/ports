@@ -1,3 +1,4 @@
+import contextlib
 import multiprocessing
 import os
 import sys
@@ -16,9 +17,26 @@ helper_email_convert.calibre_path = lambda: os.environ["CWT_CALIBRE_DIR"]
 helper_email_convert.kepubify_path = lambda: os.environ["CWT_KEPUBIFY"]
 
 from base_test import RESOURCE_POOLS, TEST_BASE
+from config_test import BOOT_TIME
+from helper_ui import ui_class
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
 
 # One venv per worker; upstream hardcodes four
 RESOURCE_POOLS["venv"] = [f"{TEST_BASE}venv_{n}" for n in range(1, int(os.environ["CWT_WORKERS"]) + 1)]
+
+submit_basic_config = ui_class._fill_basic_config.__func__
+
+
+# Some saves restart calibre-web, which shows the result only once it is back up
+def submit_basic_config_settled(cls, elements=None):
+    submit_basic_config(cls, elements)
+    with contextlib.suppress(TimeoutException):
+        WebDriverWait(cls.driver, BOOT_TIME).until(lambda d: d.find_elements(By.CSS_SELECTOR, "[id^='flash_']"))
+
+
+ui_class._fill_basic_config = classmethod(submit_basic_config_settled)
 
 
 # main.py's scheduler without its pip installs, full discovery and poweroff
