@@ -53,7 +53,7 @@ TEST_DEPENDS=	${PYTHON_PKGNAMEPREFIX}atpublic>=0:devel/py-atpublic@${PY_FLAVOR} 
 		geckodriver:www/geckodriver \
 		kepubify:textproc/kepubify
 
-USES=		cpe python ssl
+USES=		cpe magick:run python ssl
 CPE_VENDOR=	janeczku
 CPE_PRODUCT=	calibre-web
 USE_GITHUB=	nodefault
@@ -103,20 +103,14 @@ PORTDOCS=	PKG-INFO README.md
 # GDRIVE option removed due to expired security/py-oauth2client
 # GREADS option removed due to expired devel/py-goodreads and goodreads API EOL
 OPTIONS_DEFINE=		CALIBRE COMICS DOCS GMAIL KOBO LDAP METADATA OAUTH
-OPTIONS_DEFAULT=	IMAGICK7_X11 SQLA21
+OPTIONS_DEFAULT=	SQLA21
 
-OPTIONS_SINGLE=		IMAGICK SQLA
-OPTIONS_SINGLE_IMAGICK=	IMAGICK6_NOX11 IMAGICK6_X11 IMAGICK7_NOX11 IMAGICK7_X11
+OPTIONS_SINGLE=		SQLA
 OPTIONS_SINGLE_SQLA=	SQLA14 SQLA20 SQLA21
 
 CALIBRE_DESC=		Calibre Desktop Conversion and Metadata Editing
 COMICS_DESC=		Comic Metadata Support
 GMAIL_DESC=		GMail
-IMAGICK6_NOX11_DESC=	ImageMagick6 without X11 support
-IMAGICK6_X11_DESC=	ImageMagick6 with X11 support
-IMAGICK7_NOX11_DESC=	ImageMagick7 without X11 support
-IMAGICK7_X11_DESC=	ImageMagick7 with X11 support
-IMAGICK_DESC=		${IMAGEMAGICK_DESC}
 KOBO_DESC=		Kobo Device Support
 LDAP_DESC=		LDAP Login Support
 METADATA_DESC=		Metadata Extraction Support
@@ -131,10 +125,6 @@ COMICS_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}comicapi>=0:archivers/py-comicapi@${P
 			${PYTHON_PKGNAMEPREFIX}natsort>=0:devel/py-natsort@${PY_FLAVOR}
 GMAIL_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}google-api-python-client>=0:www/py-google-api-python-client@${PY_FLAVOR} \
 			${PYTHON_PKGNAMEPREFIX}google-auth-oauthlib>=0:security/py-google-auth-oauthlib@${PY_FLAVOR}
-IMAGICK6_NOX11_USES=	magick:6,run,nox11
-IMAGICK6_X11_USES=	magick:6,run
-IMAGICK7_NOX11_USES=	magick:7,run,nox11
-IMAGICK7_X11_USES=	magick:7,run
 KOBO_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}jsonschema>=0:devel/py-jsonschema@${PY_FLAVOR} \
 			kepubify>=0:textproc/kepubify
 LDAP_RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}flask-simpleldap>=0:www/py-flask-simpleldap@${PY_FLAVOR} \
