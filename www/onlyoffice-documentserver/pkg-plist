@@ -785,7 +785,7 @@ lib/libooxmlsignature.so
 %%WWWDIR%%/documentserver/license/jQuery.license
 %%WWWDIR%%/documentserver/license/less.license
 %%WWWDIR%%/documentserver/license/requirejs-text.license
-@(,,755) %%WWWDIR%%/documentserver/npm/json
+%%WWWDIR%%/documentserver/npm/json
 %%WWWDIR%%/documentserver/npm/package.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/3rd-Party.txt
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/CHANGELOG.md
@@ -815,19 +815,27 @@ lib/libooxmlsignature.so
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/scripts/shared/marketplace-url.js
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/scripts/shared/polyfill.js
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/scripts/warning.js
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/ar-SA.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/cs-CZ.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/de-DE.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/es-ES.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/fr-FR.json
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/id-ID.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/it-IT.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/ja-JA.json
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/kk-KZ.json
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/ko-KR.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/langs.json
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/nl-NL.json
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/pl-PL.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/pt-BR.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/ru-RU.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/si-SI.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/sq-AL.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/sr-Cyrl-RS.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/sr-Latn-RS.json
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/tr-TR.json
+%%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/vi-VN.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/translations/zh-ZH.json
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/vendor/jquery/jquery-3.7.1.min.js
 %%WWWDIR%%/documentserver/sdkjs-plugins/marketplace/warning.html
@@ -1262,8 +1270,8 @@ lib/libooxmlsignature.so
 %%WWWDIR%%/documentserver/sdkjs/word/sdk-all.bin
 %%WWWDIR%%/documentserver/sdkjs/word/sdk-all.js
 %%WWWDIR%%/documentserver/server/Common/config/schemas/config.schema.json
-@(,,755) %%WWWDIR%%/documentserver/server/DocService/docservice
-@(,,755) %%WWWDIR%%/documentserver/server/DocService/sharp/%%SHARP_NODE_FILE%%
+%%WWWDIR%%/documentserver/server/DocService/docservice
+%%WWWDIR%%/documentserver/server/DocService/sharp/%%SHARP_NODE_FILE%%
 %%WWWDIR%%/documentserver/server/FileConverter/bin/DoctRenderer.config
 %%WWWDIR%%/documentserver/server/FileConverter/bin/cmap.bin
 %%WWWDIR%%/documentserver/server/FileConverter/bin/docbuilder
@@ -1292,7 +1300,7 @@ lib/libooxmlsignature.so
 %%WWWDIR%%/documentserver/server/FileConverter/bin/libooxmlsignature.so
 %%WWWDIR%%/documentserver/server/FileConverter/bin/x2t
 %%WWWDIR%%/documentserver/server/Metrics/config/config.js
-@(,,755) %%WWWDIR%%/documentserver/server/Metrics/metrics
+%%WWWDIR%%/documentserver/server/Metrics/metrics
 %%WWWDIR%%/documentserver/server/dictionaries/update.py
 %%WWWDIR%%/documentserver/server/info/img/favicon.ico
 %%WWWDIR%%/documentserver/server/info/img/icon-cross.png

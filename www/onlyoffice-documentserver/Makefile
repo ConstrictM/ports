@@ -1,7 +1,7 @@
 PORTNAME=	onlyoffice-documentserver
 DISTVERSIONPREFIX=	v
 DISTVERSION=	10.0.0
-PORTREVISION=	3
+PORTREVISION=	4
 CATEGORIES=	www
 MASTER_SITES+=	LOCAL/mikael/v8/:source1 \
 		https://nodejs.org/dist/v${_PKGFETCH_NODE_VERSION}/:source2 \
@@ -28,12 +28,15 @@ ONLY_FOR_ARCHS_REASON=	Upstream only supports amd64 and arm64
 # node version used with "npm install" inside ${WRKSRC}/yao-pkg
 # kept in sync with patch-build__tools_scripts_build__server.py and patch-document-server-package_Makefile
 _DS_BUILD=		169
-_PKGFETCH_NODE_VERSION=	26.13.1
-_CACHE_TAG=		${_DS_TAGNAME}-202611192038
+_PKGFETCH_NODE_VERSION=	26.15.1
+_CACHE_TAG=		${_DS_TAGNAME}-202612220324
 _HYPHEN_VERSION=	2.8.10
 # end of cache build config
 
 _NODE_DISTFILE=		node-v${_PKGFETCH_NODE_VERSION}.tar.gz
+_NODE_WRKSRC=		${WRKDIR}/.node-build/node
+_NODE_INSTALL_PREFIX=   ${WRKDIR}/.node-install
+_NODE_BINARY=		${_NODE_WRKSRC}/out/Release/node
 
 BUILD_DEPENDS=	${PYTHON_PKGNAMEPREFIX}Jinja2>=0:devel/py-Jinja2@${PY_FLAVOR} \
 		asio>0:net/asio \
@@ -44,7 +47,7 @@ BUILD_DEPENDS=	${PYTHON_PKGNAMEPREFIX}Jinja2>=0:devel/py-Jinja2@${PY_FLAVOR} \
 		npm:www/npm-node26 \
 		optipng:graphics/optipng
 
-# Need libvips because npm module sharp requires it on Unix OS's
+# These are the direct ONLYOFFICE dependencies
 LIB_DEPENDS=	libboost_regex.so:devel/boost-libs \
 		libbrotlicommon.so:archivers/brotli \
 		libbrotlidec.so:archivers/brotli \
@@ -61,13 +64,24 @@ LIB_DEPENDS=	libboost_regex.so:devel/boost-libs \
 		librevenge-0.0.so:textproc/librevenge \
 		libvips.so:graphics/vips
 
+# These are the shared libs needed for building Node.JS
+LIB_DEPENDS+=	libada.so:devel/libada \
+		libcares.so:dns/c-ares \
+		libffi.so:devel/libffi \
+		libicui18n.so:devel/icu \
+		libllhttp.so:www/llhttp \
+		libnghttp2.so:www/libnghttp2 \
+		libuv.so:devel/libuv \
+		libzstd.so:archivers/zstd
+
 RUN_DEPENDS=	${LOCALBASE}/share/certs/ca-root-nss.crt:security/ca_root_nss \
 		${PYTHON_PKGNAMEPREFIX}supervisor>0:sysutils/py-supervisor@${PY_FLAVOR} \
 		nginx:www/nginx \
 		webfonts>=0:x11-fonts/webfonts
 
-USES=		autoreconf:build cpe dos2unix fakeroot gmake gnome iconv:wchar_t \
-		java:build localbase pkgconfig python:build qt:6 ssl trigger
+USES=		autoreconf:build compiler:c++20-lang cpe dos2unix fakeroot gettext-runtime \
+		gmake gnome iconv:wchar_t java:build localbase pkgconfig python:build qt:6 \
+		sqlite ssl trigger
 
 BROKEN_SSL=	boringssl libressl libressl-devel
 BROKEN_SSL_REASON=	upstream Node.js requires OpenSSL
@@ -96,6 +110,8 @@ GH_TUPLE=	ONLYOFFICE:build_tools:${_DS_TAGNAME}:buildtools/build_tools \
 		jasenhuang:katana-parser:be6df45:jasenhuang_katana/core/Common/3dParty/html/katana-parser \
 		GNOME:libxml2:v2.15.4:gnome_xml2/core/Common/3dParty/libxml/libxml2
 
+USE_GNOME+=glib20
+
 JAVA_VERSION=	11+
 
 USE_LDCONFIG=	yes
@@ -103,10 +119,9 @@ USE_QT=		base:build
 
 MAKE_ENV=	BUILD_NUMBER=${_DS_BUILD} \
 		NODE_OPTIONS=--max-old-space-size=3072 \
-		npm_package_config_node_gyp_nodedir=${LOCALBASE} \
+		npm_package_config_node_gyp_nodedir=${_NODE_INSTALL_PREFIX}${PREFIX} \
 		npm_package_config_node_gyp_python=${PYTHON_CMD} \
-		PKG_BUILD_PATH=${WRKDIR}/.pkg-build \
-		PKG_CACHE_PATH=${WRKDIR}/.pkg-cache \
+		PKG_NODE_PATH=${_NODE_BINARY} \
 		PRODUCT_VERSION=${DISTVERSION} \
 		PYTHON=${PYTHON_CMD}
 
@@ -114,15 +129,17 @@ MAKE_ENV=	BUILD_NUMBER=${_DS_BUILD} \
 # This is a workaround to avoid filesystem violations during poudriere build
 MAKE_ENV+=	PYTHONDONTWRITEBYTECODE=1
 
-# do not strip docservice, converter, metrics and json
-STRIP=
+# pkg-generated executables contain an appended Node.js runtime and application
+# payload, which must not be stripped. INSTALL_SCRIPT preserves these files,
+# but stage-qa still reports them as unstripped; suppress that check.
+QA_ENV+=	IGNORE_QA_stripped=1
 
 ETCDIR=		${PREFIX}/etc/onlyoffice
 WWWDIR=		${PREFIX}/www/onlyoffice
 
-BINARY_ALIAS=	python=${PYTHON_CMD} strip=true
+BINARY_ALIAS=	python=${PYTHON_CMD}
 
-SUB_FILES=	onlyoffice.newsyslog.sample pkg-message \
+SUB_FILES=	npm onlyoffice.newsyslog.sample pkg-message \
 		ds-docservice.conf ds-metrics.conf
 SUB_LIST=	DS_GROUPNAME=${DS_GROUPNAME} \
 		DS_USERNAME=${DS_USERNAME} \
@@ -170,11 +187,14 @@ BINARY_ALIAS+=	ar=${LOCALBASE}/bin/llvm-ar${LLVM_DEFAULT} \
 		nm=${LOCALBASE}/bin/llvm-nm${LLVM_DEFAULT}
 .endif
 
-_SHARP_NODE_FILE=	sharp-freebsd-${_SHARP_NODE_ARCH}.node
+# Node binding needs .so suffix for proxydeps QA checks
+_SHARP_NODE_FILE=	sharp-freebsd-${_SHARP_NODE_ARCH}.node.so
 _SHARP_INSTALL_DIR=	${WWWDIR}/documentserver/server/DocService/sharp
+# Root of the assembled ONLYOFFICE installation tree
+_DS_HOME=	${WRKSRC}/document-server-package/common/documentserver/home
 
 post-extract:
-# Direct extraction for V8 (no intermediate move required)
+# Direct extraction for V8
 	@${TAR} -xf ${DISTDIR}/v8-8.9.255.25_all.tar.gz \
 		-C ${WRKSRC}/core/Common/3dParty/v8_89
 
@@ -184,7 +204,7 @@ post-extract:
 		-C ${WRKSRC}/core/Common/3dParty/hyphen/hyphen \
 		--strip-components 1
 
-# Direct extraction for NPM Cache (no symlink required)
+# Direct extraction for NPM Cache
 	@${TAR} -xf ${DISTDIR}/onlyoffice-DS-npm-cache-${_CACHE_TAG}.tar.gz \
 		-C ${WRKDIR}
 
@@ -192,18 +212,11 @@ post-extract:
 	@${TAR} -xf ${DISTDIR}/onlyoffice-DS-sdkjs-plugins-${_CACHE_TAG}.tar.gz \
 		-C ${WRKSRC}
 
-# Prepare pkg-fetch / Node cache (Node tarball was never uncompressed)
-	@${MKDIR} ${WRKDIR}/.pkg-build
-	@${MKDIR} ${WRKDIR}/.pkg-cache/node
-	@${CP} ${FILESDIR}/extra-patch-pkg-fetch_lib-es5_build.js ${WRKDIR}/
+# Direct extraction for Node.JS tarball
+	@${MKDIR} ${_NODE_WRKSRC}
+	@${TAR} -xf ${DISTDIR}/${_NODE_DISTFILE} \
+		-C ${_NODE_WRKSRC} --strip-components=1
 
-# Copy node tarball to pkg-cache directory, and create sha256sum file
-	@${CP} ${DISTDIR}/${_NODE_DISTFILE} ${WRKDIR}/.pkg-cache/node
-	@${EGREP} '^\s*SHA256[[:space:]]\(${_NODE_DISTFILE}\)' \
-			${.CURDIR}/distinfo | \
-			${AWK} '{print $$4 "  ${_NODE_DISTFILE}"}' \
-			> ${WRKDIR}/.pkg-cache/node/${_NODE_DISTFILE}.sha256sum
-	@${ECHO_MSG} "===>  Created pkg-fetch cache entry for ${_NODE_DISTFILE}"
 
 	@${MV} ${WRKSRC}/server/Common/config/production-linux.json ${WRKSRC}/server/Common/config/production-freebsd.json
 	@${MV} ${WRKSRC}/server/Common/config/development-linux.json ${WRKSRC}/server/Common/config/development-freebsd.json
@@ -227,6 +240,28 @@ _LOCALBASE_FILES=	core/Apple/IWork.pro \
 			web-apps/build/patches/optipng-bin+5.1.0.patch
 
 _PKGFETCH_NODE_MAJOR=	${_PKGFETCH_NODE_VERSION:C/^([0-9]+)\..*/\1/}
+
+post-patch:
+# Apply the combined FreeBSD www/nodeXX and yao-pkg/pkg-fetch Node.js patches
+	@cd ${_NODE_WRKSRC} && ${PATCH} -N -s -p1 -i \
+		${WRKDIR}/.npm/extra-patch-node.v${_PKGFETCH_NODE_VERSION}.patch
+
+# Adjust V8's hardcoded LOCALBASE path
+	@${REINPLACE_CMD} -e 's|/usr/local|${LOCALBASE}|g' \
+		${_NODE_WRKSRC}/tools/v8_gypfiles/v8.gyp
+
+# Remove bundled libraries that are provided by ports
+	@${RM} -rf ${_NODE_WRKSRC}/deps/ada \
+		${_NODE_WRKSRC}/deps/brotli \
+		${_NODE_WRKSRC}/deps/cares \
+		${_NODE_WRKSRC}/deps/icu-small \
+		${_NODE_WRKSRC}/deps/llhttp \
+		${_NODE_WRKSRC}/deps/nghttp2 \
+		${_NODE_WRKSRC}/deps/npm \
+		${_NODE_WRKSRC}/deps/sqlite \
+		${_NODE_WRKSRC}/deps/uv \
+		${_NODE_WRKSRC}/deps/zlib \
+		${_NODE_WRKSRC}/deps/zstd
 
 pre-configure:
 # Files that only need %%LOCALBASE%%
@@ -258,7 +293,6 @@ pre-configure:
 		${WRKSRC}/build_tools/scripts/build_js.py
 	@${REINPLACE_CMD} -e 's|%%OPENSSL_INC%%|${OPENSSLINC}|g' \
 		-e 's|%%OPENSSL_LIB%%|${OPENSSLLIB}|g' \
-		${WRKDIR}/extra-patch-pkg-fetch_lib-es5_build.js \
 		${WRKSRC}/core/Common/3dParty/openssl/openssl.pri
 	@${REINPLACE_CMD} -e 's|%%QT_LIBDIR%%|${QT_LIBDIR}|g' \
 		-e 's|%%QT_VERSION%%|${QT6_VERSION}|g' \
@@ -274,6 +308,9 @@ pre-configure:
 		${WRKSRC}/server/Common/config/production-freebsd.json \
 		${WRKSRC}/server/Common/config/development-freebsd.json
 	@${RM} ${WRKSRC}/web-apps/build/patches/optipng-bin+5.1.0.patch.orig
+	@${RM} ${WRKSRC}/server/Common/sources/utils.js.orig
+	@${RM} ${WRKSRC}/server/DocService/sources/DocsCoServer.js.orig
+	@${RM} ${WRKSRC}//server/FileConverter/sources/converter.js.orig
 
 # Copy optimized shrinkwrap files from cache repo, overwriting upstream
 	@${ECHO_MSG} "Installing package-lock.json / package.json files..."
@@ -290,41 +327,88 @@ pre-configure:
 	@${ECHO} "# Generated from 'DEPS'" > ${WRKSRC}/core/Common/3dParty/v8_89/v8/build/config/gclient_args.gni
 	@${ECHO} "checkout_google_benchmark = false" >> ${WRKSRC}/core/Common/3dParty/v8_89/v8/build/config/gclient_args.gni
 
+pre-build:
+# Configure Node using the shared-library configuration adapted from www/nodeXX
+	cd ${_NODE_WRKSRC} && ${SETENV} ${CONFIGURE_ENV} \
+		CC="${CC}" CXX="${CXX}" ./configure --prefix=${PREFIX} \
+		--shared-ada \
+		--shared-brotli \
+		--shared-cares \
+		--shared-ffi \
+		--shared-http-parser \
+		--shared-libuv \
+		--shared-nghttp2 \
+		--shared-sqlite \
+		--shared-zlib \
+		--shared-zstd \
+		--with-intl=system-icu \
+		--without-npm \
+		--v8-disable-temporal-support \
+		--openssl-use-def-ca-store \
+		--shared-openssl \
+		--shared-openssl-includes=${OPENSSLINC} \
+		--shared-openssl-libpath=${OPENSSLLIB}
+
+# Remove LOCALBASE from generated include paths before compiling bundled code
+	@${FIND} ${_NODE_WRKSRC}/out -type f -print0 | \
+		${XARGS} -0 ${REINPLACE_CMD} \
+		-e 's|-I${LOCALBASE}/include||g'
+
+# Build Node with the same host compiler environment used by www/nodeXX
+	cd ${_NODE_WRKSRC} && ${SETENV} ${MAKE_ENV} \
+		CC.host="${CCACHE_BIN} ${CC}" \
+		CFLAGS.host="${CFLAGS}" \
+		CXX.host="${CCACHE_BIN} ${CXX}" \
+		CXXFLAGS.host="${CXXFLAGS}" \
+		LDFLAGS.host="${LDFLAGS}" \
+		LINK.host="${CXX}" \
+		${GMAKE} -j${MAKE_JOBS_NUMBER}
+
+# Verify that the expected Node executable was produced
+	@test -x ${_NODE_BINARY}
+	@${ECHO_MSG} "===>  Using port-built Node.js: ${_NODE_BINARY}"
+	@printf '%s\n' \
+		'console.log(process.version, process.platform, process.arch)' \
+		> ${WRKDIR}/node-probe.js
+	@${_NODE_BINARY} ${WRKDIR}/node-probe.js
+
+# Stage Node headers for node-gyp
+	cd ${_NODE_WRKSRC} && ${SETENV} ${MAKE_ENV} \
+		${GMAKE} install DESTDIR=${_NODE_INSTALL_PREFIX}
+
 do-build:
-	${INSTALL_SCRIPT} ${FILESDIR}/npm ${BINARY_LINKDIR}/npm
-	@${REINPLACE_CMD} 's|%%LOCALBASE%%|${LOCALBASE}|g' ${WRKDIR}/.bin/npm
+	${INSTALL_SCRIPT} ${WRKDIR}/npm ${BINARY_LINKDIR}/npm
 
 	@cd ${WRKSRC}/web-apps/build ; ${SETENV} ${MAKE_ENV} NODE_ENV=production npm install --ignore-scripts
-	@cd ${WRKSRC}/web-apps/build ; node_modules/.bin/patch-package
-	@cd ${WRKSRC}/web-apps/build/node_modules/optipng-bin ; ${SETENV} ${MAKE_ENV} npm run postinstall optipng-bin
+	@cd ${WRKSRC}/web-apps/build && ./node_modules/.bin/patch-package
+	@cd ${WRKSRC}/web-apps/build/node_modules/optipng-bin && \
+		${SETENV} ${MAKE_ENV} ${_NODE_BINARY} ./lib/install.js optipng-bin
 
 	@cd ${WRKSRC}/sdkjs ; ${SETENV} ${MAKE_ENV} npm install
 
 # During offline builds the install script doesn't run, and must patch for external native addon
 	@cd ${WRKSRC}/server/DocService ; ${SETENV} ${MAKE_ENV} NODE_ENV=production npm install --ignore-scripts
-	@cd ${WRKSRC}/server/DocService ; node_modules/.bin/patch-package
-	@cd ${WRKSRC}/server/DocService/node_modules/sharp ; ${SETENV} ${MAKE_ENV} NODE_ENV=production npm run install
+	@cd ${WRKSRC}/server/DocService && ./node_modules/.bin/patch-package
+	@cd ${WRKSRC}/server/DocService/node_modules/sharp && \
+		${SETENV} ${MAKE_ENV} NODE_ENV=production ${_NODE_BINARY} ./install/can-compile && \
+		${SETENV} ${MAKE_ENV} node-gyp rebuild && \
+		${SETENV} ${MAKE_ENV} NODE_ENV=production ${_NODE_BINARY} ./install/dll-copy
 
-# Install Metrics dependencies and patch statsd for Node 24 compatibility
+# Install Metrics dependencies and patch statsd for Node 23+ compatibility
 # (util.log was removed in Node 23; patch replaces it with console.log)
 	@cd ${WRKSRC}/server/Metrics ; ${SETENV} ${MAKE_ENV} NODE_ENV=production npm install --ignore-scripts
-	@cd ${WRKSRC}/server/Metrics ; node_modules/.bin/patch-package
+	@cd ${WRKSRC}/server/Metrics && ./node_modules/.bin/patch-package
 
 	@${MKDIR} ${WRKSRC}/yao-pkg
 	@${CP} ${WRKDIR}/.npm/yao-pkg-package-${MACHINE_ARCH}.json	${WRKSRC}/yao-pkg/package.json
 	@${CP} ${WRKDIR}/.npm/yao-pkg-npm-package-lock-${MACHINE_ARCH}.json ${WRKSRC}/yao-pkg/package-lock.json
 	@cd ${WRKSRC}/yao-pkg ; ${SETENV} ${MAKE_ENV} npm install
 
-	@cd ${WRKSRC} && ${PATCH} -N -s -i ${WRKDIR}/extra-patch-pkg-fetch_lib-es5_build.js
-	@cd ${WRKSRC} && ${PATCH} -N -s -i ${WRKDIR}/.npm/extra-patch-pkg-fetch_patches_node.v${_PKGFETCH_NODE_VERSION}.patch
-
 	cd ${WRKSRC}/build_tools/tools/freebsd ; ${SETENV} ${MAKE_ENV} ${PYTHON_CMD} automate.py
 	cd ${WRKSRC}/document-server-package ; ${SETENV} ${MAKE_ENV} ${GMAKE} freebsd
 
 do-install:
-# install the project
-# do not strip docservice, converter, metrics and json
-	cd ${WRKSRC}/document-server-package/common/documentserver/home && ${COPYTREE_SHARE} . ${STAGEDIR}${WWWDIR}/documentserver
+	cd ${_DS_HOME} && ${COPYTREE_SHARE} . ${STAGEDIR}${WWWDIR}/documentserver
 .for script in \
 	documentserver-flush-cache \
 	documentserver-generate-allfonts \
@@ -335,12 +419,20 @@ do-install:
 	documentserver-update-securelink
 	${INSTALL_SCRIPT} ${WRKSRC}/document-server-package/common/documentserver/bin/${script} ${STAGEDIR}${PREFIX}/bin/
 .endfor
-	${INSTALL_PROGRAM} ${WRKSRC}/document-server-package/common/documentserver/home/server/tools/all* ${STAGEDIR}${WWWDIR}/documentserver/server/tools
-	${INSTALL_PROGRAM} ${WRKSRC}/document-server-package/common/documentserver/home/server/FileConverter/bin/x2t ${STAGEDIR}${WWWDIR}/documentserver/server/FileConverter/bin
-	${INSTALL_PROGRAM} ${WRKSRC}/document-server-package/common/documentserver/home/server/FileConverter/bin/docbuilder ${STAGEDIR}${WWWDIR}/documentserver/server/FileConverter/bin
-	${INSTALL_PROGRAM} ${WRKSRC}/document-server-package/common/documentserver/home/server/tools/pluginsmanager ${STAGEDIR}${WWWDIR}/documentserver/server/tools
-	${INSTALL_DATA} ${WRKSRC}/document-server-package/common/documentserver/home/npm/json ${STAGEDIR}${WWWDIR}/documentserver/npm
-	${INSTALL_LIB} ${WRKSRC}/document-server-package/common/documentserver/home/server/FileConverter/bin/*.so ${STAGEDIR}${PREFIX}/lib
+
+# Ordinary C++ binaries, so INSTALL_PROGRAM is appropriate.
+.for f in server/tools/allfontsgen server/tools/allthemesgen server/tools/pluginsmanager \
+	server/FileConverter/bin/x2t server/FileConverter/bin/docbuilder
+	${INSTALL_PROGRAM} ${_DS_HOME}/${f} ${STAGEDIR}${WWWDIR}/documentserver/${f:H}
+.endfor
+
+# pkg-built executables: the pkg payload is appended after the ELF image, so
+# they must never be stripped. INSTALL_SCRIPT never strips, no matter what STRIP is.
+.for f in npm/json server/DocService/docservice server/Metrics/metrics
+	${INSTALL_SCRIPT} ${_DS_HOME}/${f} ${STAGEDIR}${WWWDIR}/documentserver/${f:H}
+.endfor
+
+	${INSTALL_LIB} ${_DS_HOME}/server/FileConverter/bin/*.so ${STAGEDIR}${PREFIX}/lib
 
 # install conf
 	${MKDIR} ${STAGEDIR}${ETCDIR}/documentserver/supervisor \
@@ -362,14 +454,15 @@ do-install:
 	cd ${WRKSRC}/document-server-package/common/documentserver/nginx/includes && ${COPYTREE_SHARE} . ${STAGEDIR}${ETCDIR}/documentserver/nginx/includes "-name *\.conf"
 	cd ${WRKSRC}/document-server-package/common/documentserver/config && ${COPYTREE_SHARE} . ${STAGEDIR}${ETCDIR}/documentserver
 	${INSTALL_DATA} ${FILESDIR}/local.json.sample ${STAGEDIR}${ETCDIR}/documentserver
-	${MKDIR} ${STAGEDIR}/${ETCDIR}/documentserver/newsyslog.conf.d
-	${INSTALL_DATA} ${WRKDIR}/onlyoffice.newsyslog.sample ${STAGEDIR}/${ETCDIR}/documentserver/newsyslog.conf.d
+	${MKDIR} ${STAGEDIR}${ETCDIR}/documentserver/newsyslog.conf.d
+	${INSTALL_DATA} ${WRKDIR}/onlyoffice.newsyslog.sample ${STAGEDIR}${ETCDIR}/documentserver/newsyslog.conf.d
 
 # Install arch-specific sharp native binding adjacent to the docservice
 # binary.  sharp.js resolves this at runtime via path.dirname(process.execPath).
+# Binding is renamed from .node to .node.so to enable proxydeps QA checks
 	@${MKDIR} ${STAGEDIR}${_SHARP_INSTALL_DIR}
-	${INSTALL_LIB} \
-		${WRKSRC}/server/DocService/node_modules/sharp/build/Release/${_SHARP_NODE_FILE} \
+	${INSTALL_DATA} \
+		${WRKSRC}/server/DocService/node_modules/sharp/build/Release/sharp-freebsd-${_SHARP_NODE_ARCH}.node \
 		${STAGEDIR}${_SHARP_INSTALL_DIR}/${_SHARP_NODE_FILE}
 
 # create missing dir

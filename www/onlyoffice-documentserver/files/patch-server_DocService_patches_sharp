@@ -33,10 +33,10 @@
 ++  const external = path.join(
 ++    path.dirname(process.execPath),
 ++    'sharp',
-++    `sharp-${process.platform}-${process.arch}.node`
+++    `sharp-${process.platform}-${process.arch}.node.so`
 ++  );
 ++  if (fs.existsSync(external)) {
-++    module.exports = require(external);
+++    process.dlopen(module, external);
 ++    return;
 ++  }
 + } catch (err) {
