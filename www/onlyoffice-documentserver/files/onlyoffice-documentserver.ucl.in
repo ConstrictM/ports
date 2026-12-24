@@ -5,5 +5,12 @@ trigger: {
 	script: <<EOS
 print("Running documentserver-generate-allfonts to generate OnlyOffice fonts and themes...")
 pkg.exec({"%%PREFIX%%/bin/documentserver-generate-allfonts"})
+
+-- Restart ds:metrics if it is running
+pkg.exec({"sh", "-c",
+	"supervisorctl status ds:metrics 2>/dev/null | " ..
+	"awk '$1 == \"ds:metrics\" && $2 == \"RUNNING\" { found=1 } END { exit !found }' " ..
+	"&& supervisorctl restart ds:metrics"
+})
 EOS
 }
